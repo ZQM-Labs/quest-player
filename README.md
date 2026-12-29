@@ -19,6 +19,8 @@ A static browser PWA for demonstrating versioned location-based quest content, c
 
 **A browser-based player for location-based scavenger hunts.** The app runs as a vanilla HTML/CSS/JavaScript PWA and presents versioned quest content, checkpoint puzzles, hint ladders, story variants, and local progress.
 
+## Status
+
 **Status:** Active · public source.
 
 ## Quickstart
