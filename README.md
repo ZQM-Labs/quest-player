@@ -6,14 +6,16 @@
 
 <!-- ZQM-START -->
 <p align="center">
-  **ZQM Labs — Z's Quests & Mischief**  
-  [zqmlabs.com](https://zqmlabs.com) · [ZQM Labs on GitHub](https://github.com/ZQM-Labs) · [ZQM Computing](https://github.com/ZQM-Computing)
+  <strong>ZQM Labs — Z's Quests &amp; Mischief</strong><br>
+  <a href="https://zqmlabs.com">zqmlabs.com</a> ·
+  <a href="https://github.com/ZQM-Labs">ZQM Labs</a> ·
+  <a href="https://github.com/ZQM-Computing">ZQM Computing</a>
 </p>
 <!-- ZQM-END -->
 
 **A browser-based player for location-based scavenger hunts.** The app runs as a vanilla HTML/CSS/JavaScript PWA and presents versioned quest content, checkpoint puzzles, hint ladders, story variants, and local progress.
 
-<badge>Active · Public source</badge>
+**Status:** Active · public source.
 
 ## Try the demo
 
