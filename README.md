@@ -1,197 +1,142 @@
 # quest-player — ZQM Labs player web app
 
-<!-- markdownlint-disable MD033 -->
 <p align="center">
   <img src="docs/assets/wisps-lost-lanterns-readme-banner.svg" alt="Wisp's Lost Lanterns — a six-checkpoint story hunt from ZQM Labs" width="100%" />
 </p>
-<!-- markdownlint-enable MD033 -->
 
 <!-- ZQM-START -->
-<!-- markdownlint-disable MD033 -->
 <p align="center">
-  <strong>ZQM Labs — Z's Quests & Mischief</strong><br>
-  <a href="https://zqmlabs.com">zqmlabs.com</a> •
-  <a href="https://github.com/ZQM-Labs">GitHub</a>
+  **ZQM Labs — Z's Quests & Mischief**  
+  [zqmlabs.com](https://zqmlabs.com) · [ZQM Labs on GitHub](https://github.com/ZQM-Labs) · [ZQM Computing](https://github.com/ZQM-Computing)
 </p>
-<!-- markdownlint-enable MD033 -->
 <!-- ZQM-END -->
 
-## The game: Wisp's Lost Lanterns
+**A browser-based player for location-based scavenger hunts.** The app runs as a vanilla HTML/CSS/JavaScript PWA and presents versioned quest content, checkpoint puzzles, hint ladders, story variants, and local progress.
 
-Wisp is a will-o'-the-wisp — a small, wandering light — and she has lost
-her six glow lanterns. Without them she cannot find her way home, and the
-shadows are growing longer. Your team are her Lantern Keepers. Walk the
-route, find each stop, solve its puzzle, and relight the lanterns before
-the light fades for good.
+<badge>Active · Public source</badge>
 
-The lanterns are waiting in real places: under the Welcome Pumpkin, in the
-branches of the Whispering Oak, past the Giggling Graveyard (pretend!),
-across the Spider's Counting Web, beneath the Owl's Night Watch, and at
-the Lantern Parade Ground, where every relit lantern joins the parade.
-Each stop proves you are really there — scan the sign, type its code, or
-pass the GPS check — and every puzzle carries a three-hint ladder, so no
-team is ever stuck in the dark for long.
+## Try the demo
 
-One hunt, four tellings. The story/scare dial — Cozy Glow, Spooky, After
-Dark, Overdrive — retells the same route with different story, puzzles,
-and art, from a gentle family walk to a proper Halloween dare. And when
-the last lantern lights, Wisp gets her ending: *the light you carry is
-the light you share.*
-
-This repository is where that story becomes playable. The words are
-authored as content packs in `lantern-content`; this player is the stage
-they are performed on — offline-first, with locale files for seven
-languages, on whatever phone a Lantern Keeper has in their pocket.
-
-The **ZQM Labs quest-player Progressive Web App (PWA)** runs location-based scavenger hunts in a mobile browser using vanilla HTML, CSS, and JavaScript. It presents versioned quest packs, checkpoint puzzles, hint ladders, and story/scare-level variants, with offline-first behavior as a design goal. The runtime must be validated on supported devices and clean hosts; repository docs and static checks alone do not prove every offline or GPS/QR flow works in the field.
-
-## Measured PWA footprint (source-only)
-
-The [local shell audit](docs/pwa-footprint-and-conversion.md) measures the **actual repository files** listed in the offline service-worker shell and reports bytes grouped by type. Run `npm run audit:pwa`. This is not a production network transfer test, a successful offline installation, or proof of visitor conversion or revenue; the Wisp player and deployment source pins remain unchanged.
-
-## Repository role and status
-
-**Status:** Active, public. Canonical game player source for ZQM Labs location games; deployment-critical.
-
-**Commercial availability (November 16, 2026):** the free Wisp demo is available;
-paid kit checkout is unavailable. Its finale directs organizers to ZQM Labs
-to coordinate future dates, venue, delivery and support through
-`zqmcomputing@gmail.com` before announcing an event. Completing the demo does
-not reserve an event or establish paid-kit fulfillment. Publishing this source
-requires the reviewed composite publisher pin and release gates below.
-
-**What this repository is:** The player web app (PWA) for ZQM Labs location games: vanilla HTML/CSS/JS with no build step, Leaflet maps, GPS geofence and QR/code unlocks, a four-level story/scare Dial, 3-hint ladders per puzzle, offline play via a service worker, and progress persistence. It plays the six-stop Wisp's Lost Lanterns format and consumes JSON content packs written to the quest-authoring spec.
-
-**What it contributes:** Every public game runs through this player. It is the runtime that quest-packs editions are validated against, and its progress sync feeds the quest-analytics backend leaderboards.
-
-**Deployment:** This repo is the canonical player source. The production deploy (ZQM-Computing/zqm-labs, `.github/workflows/pages-deploy.yml`) pins this repository by commit in `PLAYER_SOURCE_SHA`, syncs the player from that pin, and overwrites the served player copy in the site bundle — changes here go live only when the pin is bumped in the monorepo.
-
-**Name history:** Renamed from `lantern-player` to `quest-player` on 2026-10-19. Older documents and links may still use the old name; GitHub redirects the old repository URL.
-
-## Installation
-
-No build step and no dependencies: the player is vanilla JavaScript with a vendored copy of Leaflet. Clone the repo and serve the files statically:
+Run the embedded Wisp's Lost Lanterns demo locally. It does not require a backend or a paid kit.
 
 ```bash
 git clone https://github.com/ZQM-Labs/quest-player.git
 cd quest-player
+python3 -m http.server 8080
 ```
 
-Or serve the directory over HTTP with a local web server:
+Open [http://localhost:8080/?demo=1](http://localhost:8080/?demo=1).
+
+The demo is an exploratory, self-guided browser experience. It does not reserve an event, provide a paid kit, or establish venue availability or event fulfillment. Paid kit checkout is currently unavailable; the demo finale directs interested organizers to contact ZQM Labs about possible future arrangements.
+
+## What the player includes
+
+- Six-stop Wisp's Lost Lanterns demo format.
+- Checkpoint arrival/unlock paths using QR/sign codes, typed codes, GPS geofences, and an observation-answer fallback where configured.
+- Four story/scare variants: Cozy Glow, Spooky, After Dark, and Overdrive.
+- Three-step hint ladders for puzzle assistance.
+- Local progress persistence and a service-worker app shell intended to support offline play.
+- Locale files for English, Spanish, French, German, Portuguese, Italian, and Russian. Translation coverage is experimental and incomplete; locale availability does not mean the full interface, story, puzzles, and hints are professionally translated.
+- Optional backend-connected features are separate from the standalone demo. Do not infer hosted leaderboard, analytics, entitlement, or organizer-service availability from this repository alone.
+
+The player is built with vanilla HTML, CSS, and JavaScript, with Leaflet vendored under `vendor/`. There is no application build step. The browser app can be served as static files.
+
+## How a hunt works
+
+1. A team opens a demo or authorized kit link and enters the relevant access information.
+2. The team chooses one of the four story/scare variants.
+3. The map and stop list guide the team through the quest.
+4. At a checkpoint, the team uses the configured arrival/unlock method and solves the puzzle. An observation fallback can provide an alternative where the pack defines one.
+5. The team can request up to three progressively stronger hints.
+6. Progress is saved locally. Backend synchronization, leaderboards, and other hosted behavior require the separately configured service and are not established by the local demo.
+
+Wisp's Lost Lanterns is written as quest-pack content and loaded by the player. The embedded `DEMO_PACK` in `app.js` is a local example, not the canonical authoring location for new story content.
+
+## Development and tests
+
+The player itself has no runtime package installation step. The repository's automated test suite uses Node.js, Playwright, and Chromium.
+
+**Prerequisites for the full test suite:** Node.js 20 or later, npm, and the Playwright Chromium browser. The lockfile pins Playwright 1.65.0, whose package metadata requires Node.js 20 or later.
 
 ```bash
-python3 -m http.server 8080
-# http://localhost:8080/?demo=1
+npm ci
+npx playwright install chromium
+npm run check
+npm test
+npm run audit:pwa
 ```
 
-There are no npm dependencies required to run the player; `npm install` is only needed for the Playwright release tests (see [Run](#run)).
+- `npm run check` runs JavaScript syntax checks on the player modules.
+- `npm test` runs the Node and Playwright regression suite, including pack validation, localization checks, PWA shell checks, browser startup, QR query handling, and simulated offline-play scenarios.
+- `npm run audit:pwa` reports the byte footprint of files listed in the service-worker shell.
 
-## Run
+These commands describe the repository's test entry points; they are not a claim that the current commit has passed them in this environment. A browser test against a local fixture is not field validation on a particular phone, route, GPS receiver, or hosting provider.
 
-```bash
-python3 -m http.server 8080
-# Demo (embedded Wisp content, no backend): http://localhost:8080/?demo=1
-# Live start poster (needs authorized backend): http://localhost:8080/?kit=<kitId>&ac=<accessCode>
-```
+## QR codes, access codes, and privacy
 
-## Usage
+Start posters can carry `kit` and `ac` query parameters; stop signs can carry `kit`, `stop`, and `code`. The player captures the relevant values for the join/unlock flow and removes `ac` and `code` from the visible URL and current history entry using `history.replaceState`.
 
-Open the player (see [Run](#run)), load a quest pack, and play: pick a
-stop, walk to it, and solve its puzzle. If you get stuck, Dr. Z offers
-hints — the story portraits and the hint system are wired into every
-pack that follows the format described under [Content packs](#content-packs).
+This reduces later exposure but does **not** prevent the initial URL from reaching the serving host, reverse proxy, HTTP request logs, QR scanner app, screenshots, browser/network history outside the current entry, or authorized API calls. Treat printed codes as private bearer material. Hosts should avoid logging or publishing query-string credentials and should use secure hosting. If a browser blocks history replacement, the original URL may remain visible.
 
-## How a game flows
+The document declares a `no-referrer` policy. That policy is not a substitute for secure transport, careful log handling, or short-lived/revocable access codes.
 
-1. Team opens the kit link (or scans the start QR) → enters access code.
-2. **Story/scare dial**: Cozy Glow 🎃 / Spooky 👻 / After Dark 🦇 / Overdrive 🔥 —
-   selects story and puzzle variants and the visual theme. Organizer default comes from the kit.
-3. Six checkpoints. Each unlocks by scanning the QR sign (the code is in the
-   URL), typing the code, or passing a GPS geofence check — every checkpoint
-   also has an observation-answer fallback (accessibility + dead-battery rule).
-4. Each puzzle has exactly **3 hints**: nudge → bigger hint → answer ("Ranger
-   assist"). Progress persists in localStorage; with a backend, progress also
-   syncs for leaderboards (office tier).
-5. Finale: completion screen, team photo prompt, badge, partner/finale code.
+## Offline behavior and limitations
 
-## QR link privacy and source-only validation
+The service worker precaches an app shell on a best-effort per-file basis and can serve cached same-origin assets when offline. The repository includes automated browser tests that simulate offline reload and quest completion with the embedded demo content.
 
-Start posters encode `?kit=<id>&ac=<accessCode>`; stop signs encode `?kit=<id>&stop=<1–6>&code=<signCode>`. On player initialization, the source captures the relevant QR values for the existing join/unlock flow, then removes **every** `ac` and `code` query parameter from the visible address and current history entry using `history.replaceState`. Public route fields such as `kit`, `stop` and `demo` are retained; restarts never append the start-code parameter. The start screen may still display the captured code in its access input, and a verified stop code can still prefill its corresponding unlock field.
+Offline behavior still depends on a successful initial visit/install, the assets actually being cached, browser storage/service-worker support, and the host environment. Cross-origin resources are not intercepted by this service worker. Map tiles and other remote services may be unavailable without connectivity; the player must not be described as providing universally offline maps or GPS.
 
-The standalone player declares a `no-referrer` document meta policy and Pages `_headers` directive. This reduces credential disclosure from **subsequent navigation requests** but does **not** prevent the initial QR URL from reaching the serving host, reverse proxy, HTTP request logs, QR scanner app, screenshot, browser/network history outside the current entry, or authorized API calls. Hosts must treat codes and printed signs as private bearer material, avoid public analytics/logging of URL queries, and use secure deployed hosting. On restrictive browsers, history replacement may fail; the game remains usable but the original URL may persist.
+For physical use, test the exact route, devices, printed signs, GPS behavior, accessible alternatives, and recovery process before an event. GPS and QR checkpoints are game mechanics, not identity verification or secure authorization.
 
-The [Playwright release regression](tests/release-e2e.test.cjs) checks real start-poster and stop-sign query capture, redaction, public query preservation and no JS exceptions. These are **source/browser tests**, not verification of a particular live entitlement, commercial event or production release. The production composite repository pins `PLAYER_SOURCE_SHA`; updating this source alone does **not** publish it.
+## Content packs and related repositories
 
-## Language support
+Quest content is maintained separately from the player:
 
-The player currently ships locale files for English (`en`), Spanish (`es`), French (`fr`), German (`de`), Portuguese (`pt`), Italian (`it`), and Russian (`ru`). The language selector is experimental: matching translation keys do not guarantee complete or professionally reviewed translations, and some interface text and quest-pack content may remain in English or the pack's source language. Do not advertise full localization until content coverage and language quality have been reviewed and tested.
+- [quest-authoring](https://github.com/ZQM-Labs/quest-authoring) — content format, authoring guidance, validator, and generator.
+- [quest-packs](https://github.com/ZQM-Labs/quest-packs) — structured quest-pack content and examples.
+- [organizer-toolkit](https://github.com/ZQM-Labs/organizer-toolkit) — host-facing setup and event-operation materials.
+- [playtests](https://github.com/ZQM-Labs/playtests) — playtest protocols and evidence.
 
-## Content packs
-
-The player consumes a JSON content pack exported from `lantern-content`.
-`DEMO_PACK` in `app.js` is the embedded example: every stop has `story` and
-`puzzle` for all four levels (`cozy`, `spooky`, `afterdark`, `overdrive`); missing variants fall back to Cozy text. Never
-hardcode new story text here — author it in `lantern-content`.
-
-## Files
-
-- `index.html` — shell, screens (start / scare / map / puzzle / finale)
-- `app.js` — game state machine, unlock logic, hint tiers, demo pack
-- `styles.css` — base layout + scare themes via `body[data-scare]`
-- `sw.js` — service worker: cache-first app shell (offline play)
-- `manifest.webmanifest` — installable PWA metadata
+The player consumes JSON quest-pack content. A repository link is not proof that every pack, validator version, or organizer workflow is currently compatible; use the documented compatibility checks and validate the exact pack against the exact player version.
 
 ## Deployment
 
-This repo is the single brain for the game player served at
-`https://zqmlabs.com/games/hunt-for-wisps/play/`. Nothing here deploys by
-itself: production is assembled by the composite build in
-`ZQM-Computing/zqm-labs`, which syncs the player from this repo at the
-pinned `PLAYER_SOURCE_SHA`. To ship, merge here, then pin-bump
-`PLAYER_SOURCE_SHA` in the monorepo. Bump the `lantern-vNN` cache name in
-`sw.js` whenever player assets or behavior change. Full rules:
-[docs/deployment.md](docs/deployment.md).
+This repository is the source for the player embedded at [zqmlabs.com/games/hunt-for-wisps/play/](https://zqmlabs.com/games/hunt-for-wisps/play/). **Changes here do not deploy automatically.**
 
-## Related repos
+The production path is a composite build in the private `ZQM-Computing/zqm-labs` repository. That build syncs this repository at the pinned `PLAYER_SOURCE_SHA`. The documented release sequence is:
 
-- quest-analytics — team analytics + tracking backend (FastAPI + SQLite) for the quest-player PWA; its source repository is private and is not linked from public documentation
-- [quest-authoring](https://github.com/ZQM-Labs/quest-authoring) — quest pack spec, validator, and generator
-- [quest-packs](https://github.com/ZQM-Labs/quest-packs) — ready-to-play quest packs
+1. Merge an approved change to this repository's `main` branch.
+2. Open and review a pin-bump change in the composite repository, setting `PLAYER_SOURCE_SHA` to the full 40-character commit SHA.
+3. Merge the pin-bump change and verify the resulting deployment against the expected source commit.
+4. Bump the `lantern-vNN` cache name in `sw.js` when player assets or behavior change.
 
-<!-- ZQM-FOOTER-START -->
-<!-- markdownlint-disable MD033 -->
----
+Do not deploy this repository independently to a different Pages project or edit a copied player bundle expecting the production site to change. See [deployment instructions](docs/deployment.md) for the release procedure and prohibited alternate paths.
 
-<p align="center">
-  <em>Play more. Plan less.</em><br>
-  <a href="https://zqmlabs.com">zqmlabs.com</a> •
-  <a href="https://github.com/ZQM-Labs">ZQM Labs</a> •
-  <a href="https://github.com/ZQM-Computing">ZQM Computing</a>
-</p>
-<!-- markdownlint-enable MD033 -->
-<!-- ZQM-FOOTER-END -->
+## Release and field-validation boundary
 
-## Release validation contract
+A successful unit test, browser regression, local demo, deployment, and field-ready paid event are different states. Before describing a release as field-ready, record the exact player commit and content-pack version, tested browser/device matrix, offline/update results, asset and language review, QR/GPS behavior, physical route safety, accessibility alternatives, and checkout-to-fulfillment evidence where applicable.
 
-A green unit-test or CI result is necessary but does not prove that a location-based release is ready for players. Before tagging a release, record the player commit, content-pack version, browser/device matrix, and results of the checks below. Use the [playtest protocol](https://github.com/ZQM-Labs/playtests) and keep physical observations separate from automated test results.
+Use the [playtest protocol](https://github.com/ZQM-Labs/playtests) and keep automated test results separate from physical observations. Do not claim a paid booking, event, entitlement, successful delivery, complete localization, or safe route without the corresponding evidence.
 
-| Area | Minimum release check | Evidence |
-| --- | --- | --- |
-| Startup | Fresh install opens the game without uncaught errors; malformed or missing pack input fails with a useful message rather than a crash | CI result and reproducible test case |
-| Offline | Install/load once, disconnect the network, reload, resume progress, and confirm the documented offline scope | Device/browser, steps, outcome |
-| Content | Validate the exact release pack with the authoring validator and player; test missing, malformed, and unsupported fields | Pack filename/version and test result |
-| Languages | Confirm available locale choices and review actual story/UI coverage; do not infer translation completeness from matching key counts | Locale coverage report and reviewer |
-| QR and GPS | Test printed QR codes at actual size and lighting; test GPS on the intended route and record drift/failure behavior | Route/device notes and photos only where safe |
-| Accessibility and safety | Verify the non-GPS observation fallback, route permissions, safe sign placement, and an accessible alternative for each checkpoint | Completed organizer checklist |
-| Assets | Confirm every referenced image/audio/font file exists in the standalone package, not only in the marketing-site bundle | Asset check output |
-| Recovery | Verify refresh/reopen behavior, progress persistence, and the documented recovery path for a failed checkpoint | Playtest record |
+## Repository files
 
-Do not publish a physical-validation claim until the route, signs, and accessible alternatives have actually been checked in the field. Do not publish a language as fully supported solely because a locale file exists.
+- `index.html` — application shell and screens.
+- `app.js` — game state, checkpoint and puzzle behavior, hints, and embedded demo pack.
+- `styles.css` — layout and story/scare themes.
+- `sw.js` — service-worker cache and offline fallback behavior.
+- `manifest.webmanifest` — installable PWA metadata.
+- `i18n/` — locale files.
+- `tests/` — Node and browser regression tests.
+- `docs/` — deployment and PWA documentation.
 
-## Release status is evidence-based
+## Contributing and security
 
-A working local demo, a successful automated workflow, and a field-ready paid game are different states. This README does not establish that Wisp's Lost Lanterns is currently orderable or approved for an in-person event. Before calling it released, link a dated release record that identifies the exact player and content versions and includes browser/device, offline/update, asset, language, QR/GPS, accessibility/safety, and checkout/fulfillment evidence. If evidence is missing, record the status as **unknown** and keep public copy limited to the state that has actually been verified.
+Read the repository's contribution and security guidance before proposing changes. For defects, include reproduction steps, browser/device, expected behavior, observed behavior, and the exact commit. Do not publish credentials, private kit codes, or sensitive route information in issues.
 
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+---
+
+*Play more. Plan less.*
