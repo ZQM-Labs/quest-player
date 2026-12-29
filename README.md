@@ -23,6 +23,12 @@ A static browser PWA for demonstrating versioned location-based quest content, c
 
 **Status:** Active · public source.
 
+## Prerequisites
+
+- A modern browser with JavaScript, service-worker, and (for GPS checkpoints) geolocation support.
+- Python 3 for the documented local static-file server.
+- Node.js 20 or later, npm, and Playwright Chromium for the full automated test suite; the lockfile pins Playwright 1.65.0.
+
 ## Quickstart
 
 Run the embedded Wisp's Lost Lanterns demo locally. It does not require a backend or a paid kit.
@@ -48,6 +54,14 @@ The demo is an exploratory, self-guided browser experience. It does not reserve 
 - Optional backend-connected features are separate from the standalone demo. Do not infer hosted leaderboard, analytics, entitlement, or organizer-service availability from this repository alone.
 
 The player is built with vanilla HTML, CSS, and JavaScript, with Leaflet vendored under `vendor/`. There is no application build step. The browser app can be served as static files.
+
+## Examples / Patterns
+
+- **Self-guided demo:** run the embedded six-stop Wisp's Lost Lanterns pack with the documented `?demo=1` query.
+- **Checkpoint arrival:** use a configured QR/sign code, typed code, GPS geofence, or observation-answer fallback.
+- **Puzzle assistance:** use the configured three-step hint ladder and local progress persistence.
+- **Offline scenario:** test the cached app shell and demo content; remote map tiles and cross-origin resources may remain unavailable.
+
 
 ## How a hunt works
 
@@ -137,9 +151,6 @@ Use the [playtest protocol](https://github.com/ZQM-Labs/playtests) and keep auto
 - `tests/` — Node and browser regression tests.
 - `docs/` — deployment and PWA documentation.
 
-## Contributing and security
-
-Read the repository's contribution and security guidance before proposing changes. For defects, include reproduction steps, browser/device, expected behavior, observed behavior, and the exact commit. Do not publish credentials, private kit codes, or sensitive route information in issues.
 
 ## Coordinate reference systems and spatial semantics
 
@@ -153,7 +164,7 @@ Quest content is versioned and authored in [quest-packs](https://github.com/ZQM-
 
 The player has no application build step and serves static files. The service worker precaches an app shell on a best-effort per-file basis; offline behavior depends on a successful initial visit, assets actually cached, browser storage/service-worker support, and the host environment. Cross-origin resources and remote map tiles may remain unavailable offline. Automated browser tests do not establish behavior on every phone, route, GPS receiver, browser, or hosting provider.
 
-## Security and privacy
+## Security
 
 The existing QR/access-code privacy warning remains critical: removing query parameters from the visible URL/history does not prevent the initial request from reaching host, proxy, or HTTP logs, scanner apps, screenshots, or authorized API calls. Treat printed codes as private bearer material, avoid logging query-string credentials, use secure hosting, and prefer short-lived/revocable codes. Client-side geofence and puzzle state must not authorize paid content, entitlements, prizes, or durable leaderboard updates; validate protected actions server-side. The standalone demo does not prove backend-connected services are available.
 
@@ -167,6 +178,10 @@ The existing QR/access-code privacy warning remains critical: removing query par
 ## Maintenance
 
 Maintained independently by ZQM Labs. The app is vanilla HTML/CSS/JavaScript with no build step; package metadata requires Node.js 18+, while the documented test prerequisites and CI runtime are Node.js 20+ / Node.js 24 respectively, with Playwright 1.65.0 pinned by the lockfile. Recheck browser-test and service-worker behavior when changing player code, quest-pack contracts, or vendored assets. Keep release/field-validation status separate from passing automated tests.
+
+## Contributing
+
+Read the repository's contribution and security guidance before proposing changes. For defects, include reproduction steps, browser/device, expected behavior, observed behavior, and the exact commit. Do not publish credentials, private kit codes, or sensitive route information in issues.
 
 ## License
 
