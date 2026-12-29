@@ -1,4 +1,4 @@
-# quest-player — ZQM Labs player web app
+# quest-player — browser PWA for versioned location-based scavenger hunts
 
 <p align="center">
   <img src="docs/assets/wisps-lost-lanterns-readme-banner.svg" alt="Wisp's Lost Lanterns — a six-checkpoint story hunt from ZQM Labs" width="100%" />
@@ -13,11 +13,15 @@
 </p>
 <!-- ZQM-END -->
 
+## Purpose and scope
+
+A static browser PWA for demonstrating versioned location-based quest content, checkpoint puzzles, hints, story variants, and local progress. The standalone demo does not establish hosted services, paid checkout, event booking, or fulfillment.
+
 **A browser-based player for location-based scavenger hunts.** The app runs as a vanilla HTML/CSS/JavaScript PWA and presents versioned quest content, checkpoint puzzles, hint ladders, story variants, and local progress.
 
 **Status:** Active · public source.
 
-## Try the demo
+## Quickstart
 
 Run the embedded Wisp's Lost Lanterns demo locally. It does not require a backend or a paid kit.
 
@@ -54,7 +58,7 @@ The player is built with vanilla HTML, CSS, and JavaScript, with Leaflet vendore
 
 Wisp's Lost Lanterns is written as quest-pack content and loaded by the player. The embedded `DEMO_PACK` in `app.js` is a local example, not the canonical authoring location for new story content.
 
-## Development and tests
+## Validation
 
 The player itself has no runtime package installation step. The repository's automated test suite uses Node.js, Playwright, and Chromium.
 
@@ -134,6 +138,33 @@ Use the [playtest protocol](https://github.com/ZQM-Labs/playtests) and keep auto
 ## Contributing and security
 
 Read the repository's contribution and security guidance before proposing changes. For defects, include reproduction steps, browser/device, expected behavior, observed behavior, and the exact commit. Do not publish credentials, private kit codes, or sensitive route information in issues.
+
+## Coordinate reference systems and spatial semantics
+
+The player supports configured GPS/geofence arrival in addition to QR/sign codes, typed codes, and observation-answer fallbacks. Browser geolocation reports latitude, longitude, accuracy, and a timestamp; keep those fields distinct from screen/map coordinates and preserve their source semantics. Verify coordinate order and the pack's location format before interpreting a checkpoint. Browser location is device-reported and can be inaccurate or fabricated; it is not proof of presence. Published sample coordinates are not a verified route for every neighborhood or venue.
+
+## Data provenance and licensing
+
+Quest content is versioned and authored in [quest-packs](https://github.com/ZQM-Labs/quest-packs); the embedded `DEMO_PACK` is a local example, not the canonical authoring location. Locale availability is experimental and translation coverage is incomplete, as stated above. Treat access codes as private bearer material. Do not add real player records, precise private locations, or active access codes to public fixtures. Repository code is MIT-licensed; Leaflet and other vendored/third-party assets retain their own licenses.
+
+## Performance and operational limits
+
+The player has no application build step and serves static files. The service worker precaches an app shell on a best-effort per-file basis; offline behavior depends on a successful initial visit, assets actually cached, browser storage/service-worker support, and the host environment. Cross-origin resources and remote map tiles may remain unavailable offline. Automated browser tests do not establish behavior on every phone, route, GPS receiver, browser, or hosting provider.
+
+## Security and privacy
+
+The existing QR/access-code privacy warning remains critical: removing query parameters from the visible URL/history does not prevent the initial request from reaching host, proxy, or HTTP logs, scanner apps, screenshots, or authorized API calls. Treat printed codes as private bearer material, avoid logging query-string credentials, use secure hosting, and prefer short-lived/revocable codes. Client-side geofence and puzzle state must not authorize paid content, entitlements, prizes, or durable leaderboard updates; validate protected actions server-side. The standalone demo does not prove backend-connected services are available.
+
+## Relationships
+
+- **Content format and authoring:** [quest-authoring](https://github.com/ZQM-Labs/quest-authoring) defines the pack specification and validator; [quest-packs](https://github.com/ZQM-Labs/quest-packs) stores public samples and release editions.
+- **Organizer operations:** [organizer-toolkit](https://github.com/ZQM-Labs/organizer-toolkit) documents QR-kit preparation, print safety, and event-day procedures.
+- **Field evidence:** [playtests](https://github.com/ZQM-Labs/playtests) records version-specific device and venue tests; CI or the browser demo alone does not replace that evidence.
+- **Backend patterns:** [PocketBase cookbook](https://github.com/ZQM-Labs/pocketbase-cookbook) and [Stripe cookbook](https://github.com/ZQM-Labs/stripe-cookbook) document separate backend/payment patterns; this local demo does not establish their deployment or integration.
+
+## Maintenance
+
+Maintained independently by ZQM Labs. The app is vanilla HTML/CSS/JavaScript with no build step; package metadata requires Node.js 18+, while the documented test prerequisites and CI runtime are Node.js 20+ / Node.js 24 respectively, with Playwright 1.65.0 pinned by the lockfile. Recheck browser-test and service-worker behavior when changing player code, quest-pack contracts, or vendored assets. Keep release/field-validation status separate from passing automated tests.
 
 ## License
 
