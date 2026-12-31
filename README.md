@@ -1,5 +1,6 @@
 # quest-player — browser PWA for versioned location-based scavenger hunts
 
+<!-- markdownlint-disable MD033 -->
 <p align="center">
   <img src="docs/assets/wisps-lost-lanterns-readme-banner.svg" alt="Wisp's Lost Lanterns — a six-checkpoint story hunt from ZQM Labs" width="100%" />
 </p>
@@ -12,6 +13,7 @@
   <a href="https://github.com/ZQM-Computing">ZQM Computing</a>
 </p>
 <!-- ZQM-END -->
+<!-- markdownlint-enable MD033 -->
 
 ## Purpose and scope
 
@@ -43,6 +45,10 @@ Open [http://localhost:8080/?demo=1](http://localhost:8080/?demo=1).
 
 The demo is an exploratory, self-guided browser experience. It does not reserve an event, provide a paid kit, or establish venue availability or event fulfillment. Paid kit checkout is currently unavailable; the demo finale directs interested organizers to contact ZQM Labs about possible future arrangements.
 
+## Usage
+
+Open the demo at [http://localhost:8080/?demo=1](http://localhost:8080/?demo=1) after starting the local server in Quickstart, or open an authorized kit link if a host provided one. Choose one of the four story/scare variants, then follow the map and stop list to each checkpoint and use the configured arrival/unlock method (QR/sign code, typed code, GPS geofence, or observation-answer fallback). Up to three progressively stronger hints are available per checkpoint, and progress is saved locally in the browser. See "How a hunt works" below for the full flow and its limitations.
+
 ## What the player includes
 
 - Six-stop Wisp's Lost Lanterns demo format.
@@ -61,7 +67,6 @@ The player is built with vanilla HTML, CSS, and JavaScript, with Leaflet vendore
 - **Checkpoint arrival:** use a configured QR/sign code, typed code, GPS geofence, or observation-answer fallback.
 - **Puzzle assistance:** use the configured three-step hint ladder and local progress persistence.
 - **Offline scenario:** test the cached app shell and demo content; remote map tiles and cross-origin resources may remain unavailable.
-
 
 ## How a hunt works
 
@@ -150,7 +155,6 @@ Use the [playtest protocol](https://github.com/ZQM-Labs/playtests) and keep auto
 - `i18n/` — locale files.
 - `tests/` — Node and browser regression tests.
 - `docs/` — deployment and PWA documentation.
-
 
 ## Coordinate reference systems and spatial semantics
 
