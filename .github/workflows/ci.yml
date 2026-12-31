@@ -26,6 +26,7 @@ permissions:
 
 jobs:
   detect:
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
     timeout-minutes: 30
     runs-on: [self-hosted, Linux, X64, zqm-linux]
     outputs:
@@ -55,7 +56,7 @@ jobs:
   python:
     timeout-minutes: 30
     needs: detect
-    if: needs.detect.outputs.python == 'true'
+    if: ${{ (needs.detect.outputs.python == 'true') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: [self-hosted, Linux, X64, zqm-linux]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -77,7 +78,7 @@ jobs:
 
   node:
     needs: detect
-    if: needs.detect.outputs.node == 'true'
+    if: ${{ (needs.detect.outputs.node == 'true') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: [self-hosted, Linux, X64, zqm-linux]
     timeout-minutes: 30
     steps:
@@ -111,7 +112,7 @@ jobs:
   go:
     timeout-minutes: 30
     needs: detect
-    if: needs.detect.outputs.go == 'true'
+    if: ${{ (needs.detect.outputs.go == 'true') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: [self-hosted, Linux, X64, zqm-linux]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -123,6 +124,7 @@ jobs:
         run: go test ./...
 
   docs:
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
     timeout-minutes: 30
     runs-on: [self-hosted, Linux, X64, zqm-linux]
     steps:
