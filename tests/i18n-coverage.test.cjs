@@ -20,8 +20,17 @@ const NEW_KEYS = [
   "copied_button", "close_button",
 ];
 
-test("every demo finale discloses paused paid kits and the organizer coordination address", () => {
-  const paused = {
+test("every demo finale discloses live paid kits and the organizer coordination address", () => {
+  const live = {
+    en: /paid kits are live/i,
+    es: /kits de pago están disponibles/i,
+    fr: /kits payants sont disponibles/i,
+    de: /kostenpflichtige kits sind verfügbar/i,
+    it: /kit a pagamento sono disponibili/i,
+    pt: /kits pagos estão disponíveis/i,
+    ru: /платные наборы доступны/i,
+  };
+  const stale = {
     en: /currently unavailable/i,
     es: /no están disponibles actualmente/i,
     fr: /actuellement indisponibles/i,
@@ -32,7 +41,9 @@ test("every demo finale discloses paused paid kits and the organizer coordinatio
   };
   for (const lang of LANGS) {
     const note = load(lang).finale_demo_note;
-    assert.match(note, paused[lang], lang + " must not imply paid kits are available");
+    assert.match(note, live[lang], lang + " must state paid kits are live");
+    assert.doesNotMatch(note, stale[lang], lang + " must not claim paid kits are unavailable");
+    assert.ok(note.includes("zqmlabs.com/tiers/"), lang + " must link the tiers page");
     assert.ok(note.includes("zqmcomputing@gmail.com"), lang + " must identify the coordination address");
   }
 });
