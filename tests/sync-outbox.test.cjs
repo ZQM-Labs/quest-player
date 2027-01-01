@@ -76,9 +76,9 @@ const okJson = data => ({ ok: true, status: 200, json: async () => data });
 const fail = status => ({ ok: false, status, json: async () => ({}) });
 const outbox = h => JSON.parse(h.store.get("lantern-sync-outbox") || "null");
 
-test("cache bumped to lantern-v31 and sync status element exists", () => {
-  assert.match(swSrc, /const CACHE = "lantern-v31";/);
-  assert.doesNotMatch(swSrc + appSrc + indexSrc, /lantern-v30/);
+test("cache bumped to lantern-v32 and sync status element exists", () => {
+  assert.match(swSrc, /const CACHE = "lantern-v32";/);
+  assert.doesNotMatch(swSrc + appSrc + indexSrc, /lantern-v31/);
   assert.match(indexSrc, /id="sync-status" role="status" aria-live="polite"/);
   // Retry triggers wired: online event flushes, finale awaits sync before board fetch.
   assert.match(appSrc, /addEventListener\("online"[\s\S]*?flushSyncOutbox\(\)/);
