@@ -954,9 +954,17 @@ $("btn-start").addEventListener("click", async () => {
   // arrivals carry ?kit=DEMO&ac=... but no ?demo=1, so without this check the
   // demo code falls into live-kit validation and dies against the backend.
   if (!isDemo && code.toUpperCase() === "WISP-2026-DEMO") isDemo = true;
+  let validated = null;
   if (!isDemo) {
-    const result = await validateCode(code);
-    if (!result) { alert(T("access_code_invalid", "That access code didn't check out — ask your organizer.")); return; }
+    validated = await validateCode(code);
+    if (!validated) { alert(T("access_code_invalid", "That access code didn't check out — ask your organizer.")); return; }
+    // Server demo marker: the published demo code is not a credential
+    // (validate returns demo:true with no token/pack). Play the embedded
+    // demo pack exactly like ?demo=1 instead of fetching a kit bundle.
+    if (validated.demo) isDemo = true;
+  }
+  if (!isDemo) {
+    const result = validated;
     // Show loading state
     const startBtn = $("btn-start");
     startBtn.disabled = true;
