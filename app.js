@@ -433,6 +433,11 @@ state.arrivedGps = state.arrivedGps || {};
 state.stopAttempts = state.stopAttempts || {};  // wrong answers per stop id
 state.stopTimes = state.stopTimes || {};        // {start, end} timestamps per stop id
 state.arrivedVia = state.arrivedVia || {};      // gps|qr|manual per stop id
+state.progressToken = state.progressToken || null;     // kit-bound sync token (never the access code)
+state.progressTokenKit = state.progressTokenKit || null;
+state.runId = state.runId || null;               // idempotency id for this kit+team run
+state.runKey = state.runKey || null;
+state.syncSeq = Number.isInteger(state.syncSeq) ? state.syncSeq : 0;
 // Prefill the start screen's team field from saved state, so a returning
 // player sees their team after a reload instead of a blank box. (The
 // start handler also treats a blank field as "keep the saved team", so
@@ -949,9 +954,17 @@ $("btn-start").addEventListener("click", async () => {
   // arrivals carry ?kit=DEMO&ac=... but no ?demo=1, so without this check the
   // demo code falls into live-kit validation and dies against the backend.
   if (!isDemo && code.toUpperCase() === "WISP-2026-DEMO") isDemo = true;
+  let validated = null;
   if (!isDemo) {
-    const result = await validateCode(code);
-    if (!result) { alert(T("access_code_invalid", "That access code didn't check out — ask your organizer.")); return; }
+    validated = await validateCode(code);
+    if (!validated) { alert(T("access_code_invalid", "That access code didn't check out — ask your organizer.")); return; }
+    // Server demo marker: the published demo code is not a credential
+    // (validate returns demo:true with no token/pack). Play the embedded
+    // demo pack exactly like ?demo=1 instead of fetching a kit bundle.
+    if (validated.demo) isDemo = true;
+  }
+  if (!isDemo) {
+    const result = validated;
     // Show loading state
     const startBtn = $("btn-start");
     startBtn.disabled = true;
@@ -1002,8 +1015,16 @@ $("btn-start").addEventListener("click", async () => {
     // showed -11075 minutes from a ~7.7-day-old hiddenAt).
     state.pausedAt = null; state.hiddenAt = null;
     state.kitId = startingKit;
+    // New kit/team = new run identity. A progress token captured for the
+    // kit just validated survives; one bound to any other kit is dropped.
+    state.runId = null; state.runKey = null; state.syncSeq = 0;
+    ensureRunIdentity();
+    if (state.progressTokenKit !== startingKit) {
+      state.progressToken = null; state.progressTokenKit = null;
+    }
   } else {
     state.startedAt = state.startedAt || Date.now();
+    ensureRunIdentity(); // legacy saved state may predate run ids
   }
   const awaySince = state.pausedAt || state.hiddenAt;
   if (awaySince && state.startedAt) {
@@ -1521,9 +1542,17 @@ function finale() {
   if (claimEl) claimEl.style.display = isDemo ? "none" : "";
   if (demoNoteEl) demoNoteEl.style.display = isDemo ? "" : "none";
   if (demoCtaEl) demoCtaEl.style.display = isDemo ? "" : "none";
-  syncProgress(true);
   stopTimer();
-  fetchGlobalLeaderboard();
+  // Read-after-write: let the final progress post land (bounded wait, so a
+  // dead connection cannot stall the finale) before fetching the board,
+  // or this team can be missing from its own leaderboard.
+  (async () => {
+    await Promise.race([
+      syncProgress(true),
+      new Promise(resolve => setTimeout(resolve, 4000))
+    ]);
+    fetchGlobalLeaderboard();
+  })();
   showAchievements();
   // Show share and install buttons
   const shareBtn = $("btn-share-finale");
@@ -1546,6 +1575,7 @@ $("btn-restart").addEventListener("click", () => {
   keep.delete("ac");     // never carry bearer access codes through restart if history replacement failed
   const q = keep.toString();
   localStorage.removeItem("lantern-state");
+  localStorage.removeItem("lantern-sync-outbox");
   location.href = location.pathname + (q ? "?" + q : "");
 });
 
@@ -1654,6 +1684,7 @@ window.addEventListener("offline", () => {
 window.addEventListener("online", () => {
   const el = $("offline-banner");
   if (el) el.style.display = "none";
+  flushSyncOutbox(); // deliver any queued progress now that we are back
 });
 
 // Image lazy loading
@@ -1685,7 +1716,9 @@ async function validateCode(code) {
       body: JSON.stringify({ code }) });
     if (!r.ok) return null;
     const data = await r.json();
-    return data.valid === true ? data : null;
+    if (data.valid !== true) return null;
+    captureProgressToken(data, data.kit);
+    return data;
   } catch { return null; }
 }
 
@@ -1698,6 +1731,7 @@ async function fetchKitBundle(kitId, accessCode) {
     });
     if (!r.ok) return null;
     const bundle = await r.json();
+    captureProgressToken(bundle, kitId);
     // Fetch the content pack file if present
     if (bundle.content_pack_url) {
       const cp = bundle.content_pack_url;
@@ -1713,20 +1747,39 @@ async function fetchKitBundle(kitId, accessCode) {
   } catch { return null; }
 }
 async function fetchGlobalLeaderboard() {
-  if (isDemo) return;
-  try {
-    const r = await fetch(`${API_BASE}/api/lantern/leaderboard`);
-    if (!r.ok) return;
-    const data = await r.json();
-    const lb = $("global-leaderboard"), lbl = $("global-leaderboard-list");
-    if (lb && lbl && data.teams) {
-      lb.style.display = "block";
-      lbl.innerHTML = data.teams.slice(0, 10).map((t, i) => {
-        const medal = ["🥇", "🥈", "🥉"][i] || `${i + 1}.`;
-        return `<div>${medal} ${esc(t.team)} — ${t.mins}m · ${t.hintsUsed} hints</div>`;
-      }).join("");
-    }
-  } catch { /* offline is fine */ }
+  if (isDemo) return; // demo isolation: no leaderboard fetch at all
+  // Prefer this kit's own board; fall back to the global board only when
+  // the per-kit fetch fails (offline, older backend, malformed reply).
+  let rows = null, perKit = false;
+  if (state.kitId && state.kitId !== "DEMO") {
+    try {
+      const r = await fetch(`${API_BASE}/api/lantern/leaderboard/${encodeURIComponent(state.kitId)}`);
+      if (r.ok) {
+        const data = await r.json();
+        if (data && Array.isArray(data.leaderboard)) { rows = data.leaderboard; perKit = true; }
+      }
+    } catch { /* fall through to the global board */ }
+  }
+  if (!rows) {
+    try {
+      const r = await fetch(`${API_BASE}/api/lantern/leaderboard`);
+      if (!r.ok) return;
+      const data = await r.json();
+      if (!data || !Array.isArray(data.teams)) return;
+      rows = data.teams;
+    } catch { return; /* offline is fine */ }
+  }
+  const lb = $("global-leaderboard"), lbl = $("global-leaderboard-list");
+  if (!lb || !lbl) return;
+  const heading = lb.querySelector ? lb.querySelector("h3") : null;
+  if (heading) heading.textContent = perKit ? "🏆 Kit Leaderboard" : "🌍 Global Leaderboard";
+  lb.style.display = "block";
+  lbl.innerHTML = rows.length ? rows.slice(0, 10).map((t, i) => {
+    const medal = ["🥇", "🥈", "🥉"][i] || `${i + 1}.`;
+    const mins = t.mins ?? t.minutes;
+    const hints = t.hintsUsed ?? t.hints ?? 0;
+    return `<div>${medal} ${esc(t.team)} — ${mins == null ? "" : `${mins}m · `}${hints} hints</div>`;
+  }).join("") : "<div>No teams on the board yet.</div>";
 }
 
 function showAchievements() {
@@ -1741,17 +1794,157 @@ function showAchievements() {
   }
 }
 
-async function syncProgress(done = false) {
-  if (isDemo) return;
-  try {
-    await fetch(`${API_BASE}/api/lantern/progress`, {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ team: state.team, kit: state.kitId, solved: state.solved,
-        hintsUsed: state.hintsUsed, scare: state.scare, finished: done,
-        cleanSolves: state.cleanSolves, stopAttempts: state.stopAttempts,
-        stopTimes: state.stopTimes, arrivedVia: state.arrivedVia }) });
-  } catch { /* offline is fine — progress also lives in localStorage */ }
+/* ---------- progress sync (honest outbox) ----------
+   A failed post is never silently dropped: the latest payload is queued
+   in localStorage and retried on a backoff timer, on the 'online' event,
+   and superseded by the next solve / finale sync. Each kit+team run has
+   a persistent runId and a monotonically increasing seq so retries are
+   idempotent and stale posts can be ignored server-side. The kit-bound
+   progress token (from validate / kit responses) rides along; the access
+   code itself is never stored. */
+const SYNC_OUTBOX_KEY = "lantern-sync-outbox";
+const SYNC_RETRY_DELAYS = [5000, 15000, 45000]; // then capped at 45s
+const SYNC_MAX_ATTEMPTS = 6; // after this the payload stays queued for online/solve/finale
+let syncRetryTimer = null;
+let syncFlushInFlight = false;
+
+function captureProgressToken(src, kit) {
+  const token = src && (src.progress_token || src.progressToken);
+  if (typeof token !== "string" || !token) return;
+  state.progressToken = token;
+  state.progressTokenKit = kit || state.kitId || null;
+  save();
 }
+function progressTokenForKit(kit) {
+  return state.progressToken && state.progressTokenKit === kit ? state.progressToken : null;
+}
+function ensureRunIdentity() {
+  const key = `${state.kitId || ""}\n${state.team || ""}`;
+  if (state.runId && state.runKey === key) return;
+  state.runId = (typeof crypto !== "undefined" && crypto.randomUUID)
+    ? crypto.randomUUID()
+    : `run-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  state.runKey = key;
+  state.syncSeq = 0;
+}
+function setSyncStatus(msg) {
+  const el = $("sync-status");
+  if (!el) return;
+  el.textContent = msg || "";
+  el.style.display = msg ? "block" : "none";
+}
+function readSyncOutbox() {
+  try {
+    const entry = JSON.parse(localStorage.getItem(SYNC_OUTBOX_KEY) || "null");
+    return entry && entry.payload ? entry : null;
+  } catch { return null; }
+}
+function queueSyncPayload(payload, attempts) {
+  const existing = readSyncOutbox();
+  // A late failure from an older post must not overwrite a newer queued one.
+  if (existing && existing.payload.runId === payload.runId &&
+      existing.payload.seq > payload.seq) return existing;
+  const entry = { payload, attempts, queuedAt: Date.now() };
+  try { localStorage.setItem(SYNC_OUTBOX_KEY, JSON.stringify(entry)); } catch { /* quota: in-memory state still holds progress */ }
+  return entry;
+}
+function clearSyncOutboxIfCovered(payload) {
+  const existing = readSyncOutbox();
+  if (existing && existing.payload.runId === payload.runId &&
+      existing.payload.seq <= payload.seq) {
+    try { localStorage.removeItem(SYNC_OUTBOX_KEY); } catch { /* ignore */ }
+  }
+  return readSyncOutbox();
+}
+function scheduleSyncRetry(attempts) {
+  if (syncRetryTimer) { clearTimeout(syncRetryTimer); syncRetryTimer = null; }
+  if (attempts >= SYNC_MAX_ATTEMPTS) {
+    setSyncStatus("📡 Progress saved on this device — sync will retry when connection returns.");
+    return;
+  }
+  const delay = SYNC_RETRY_DELAYS[Math.min(attempts - 1, SYNC_RETRY_DELAYS.length - 1)];
+  syncRetryTimer = setTimeout(() => { syncRetryTimer = null; flushSyncOutbox(); }, delay);
+}
+function buildProgressPayload(done) {
+  ensureRunIdentity();
+  state.syncSeq = (state.syncSeq || 0) + 1;
+  save();
+  return { team: state.team, kit: state.kitId, solved: state.solved,
+    hintsUsed: state.hintsUsed, scare: state.scare, finished: done,
+    cleanSolves: state.cleanSolves, stopAttempts: state.stopAttempts,
+    stopTimes: state.stopTimes, arrivedVia: state.arrivedVia,
+    runId: state.runId, seq: state.syncSeq,
+    progressToken: progressTokenForKit(state.kitId) };
+}
+async function postProgress(payload) {
+  try {
+    const r = await fetch(`${API_BASE}/api/lantern/progress`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload) });
+    return { ok: !!r.ok, status: r.status || 0 };
+  } catch { return { ok: false, status: 0 }; }
+}
+async function attemptProgressSync(payload) {
+  let result = await postProgress(payload);
+  if (result.ok || result.status !== 403) return { ...result, payload };
+  // Token missing/expired. The access code is retained only in memory
+  // (start-screen field / arrival link), never in localStorage, so after
+  // a reload there may be nothing to re-validate with — then the failure
+  // surfaces honestly via the outbox instead of being papered over.
+  const field = $("access-code");
+  const code = ((field && field.value) || "").trim() ||
+    (typeof accessCode !== "undefined" ? accessCode : "");
+  if (!code) return { ...result, payload };
+  const prevToken = state.progressToken, prevTokenKit = state.progressTokenKit;
+  const revalidated = await validateCode(code);
+  if (!revalidated || revalidated.kit !== payload.kit) {
+    // A code for some other kit must not clobber this kit's token.
+    state.progressToken = prevToken; state.progressTokenKit = prevTokenKit; save();
+    return { ...result, payload };
+  }
+  const freshToken = progressTokenForKit(payload.kit);
+  if (!freshToken || freshToken === payload.progressToken) return { ...result, payload };
+  payload = { ...payload, progressToken: freshToken }; // same runId + seq: still idempotent
+  result = await postProgress(payload);
+  return { ...result, payload };
+}
+async function syncProgress(done = false) {
+  if (isDemo) return true; // demo isolation: no fetch, no queue
+  const payload = buildProgressPayload(done);
+  const result = await attemptProgressSync(payload);
+  if (result.ok) {
+    if (!clearSyncOutboxIfCovered(result.payload)) {
+      if (syncRetryTimer) { clearTimeout(syncRetryTimer); syncRetryTimer = null; }
+      setSyncStatus("");
+    }
+    return true;
+  }
+  queueSyncPayload(result.payload, 1);
+  setSyncStatus("📡 Progress saved on this device — sync pending, will retry automatically.");
+  scheduleSyncRetry(1);
+  return false;
+}
+async function flushSyncOutbox() {
+  if (isDemo || syncFlushInFlight) return false;
+  const entry = readSyncOutbox();
+  if (!entry) return true;
+  syncFlushInFlight = true;
+  try {
+    const result = await attemptProgressSync(entry.payload);
+    if (result.ok) {
+      if (!clearSyncOutboxIfCovered(result.payload)) setSyncStatus("");
+      return true;
+    }
+    const attempts = (entry.attempts || 1) + 1;
+    queueSyncPayload(result.payload, attempts);
+    setSyncStatus("📡 Progress saved on this device — sync pending, will retry automatically.");
+    scheduleSyncRetry(attempts);
+    return false;
+  } finally {
+    syncFlushInFlight = false;
+  }
+}
+/* ---------- end progress sync ---------- */
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 document.body.dataset.scare = state.scare;
 applyDemoBadge();
