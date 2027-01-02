@@ -284,7 +284,7 @@ test("installed player survives five offline reloads and completes ten consecuti
     await page.locator('#lang-switcher [data-lang="' + lang + '"]').click();
     await page.waitForFunction(expected => document.querySelector("#finale-demo-note").textContent.includes(expected), copy.finale_demo_note);
     assert.equal(await page.locator("#finale-demo-note").isVisible(), true);
-    assert.equal(await page.locator("#finale-demo-cta a").getAttribute("href"), "https://zqmlabs.com/contact/");
+    assert.equal(await page.locator("#finale-demo-cta a").getAttribute("href"), "https://zqmlabs.com/tiers/");
     assert.equal(await page.locator("#finale-demo-cta span").innerText(), copy.demo_cta);
     assert.equal(await page.locator("#finale-claim").isVisible(), false, "demo must not promise a physical badge or treat");
   }
